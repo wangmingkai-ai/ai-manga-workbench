@@ -1,0 +1,39 @@
+# Portable runtimes and local models
+/本地模型/
+/便携运行环境/
+/素材库/*
+!/素材库/人物/
+/素材库/人物/*
+!/素材库/人物/.gitkeep
+
+# Generated projects, exports, backups, logs, and transient files
+/项目输出/
+/旧版备份/
+*.log
+*.tmp
+*.temp
+*.bak
+*.pid
+*.lock
+便携工作流状态.txt
+便携环境检查结果.txt
+
+# Model and generated media files
+*.gguf
+*.bin
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Editor and OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

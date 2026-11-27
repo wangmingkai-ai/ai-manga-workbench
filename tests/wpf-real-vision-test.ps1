@@ -1,0 +1,33 @@
+﻿[CmdletBinding()]
+param()
+$ErrorActionPreference='Stop';Set-StrictMode -Version 2
+$root=Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path);$temp=Join-Path ([IO.Path]::GetTempPath()) ('aimanga-real-vision-'+[guid]::NewGuid().ToString('N'));[IO.Directory]::CreateDirectory($temp)|Out-Null
+$statusPath=Join-Path $temp 'vision-owner.json';$started=@();$initialVisionProcesses=@(Get-Process -Name 'ollama','llama-server' -ErrorAction SilentlyContinue|ForEach-Object{[int]$_.Id})
+function New-Image {param([string]$Path,[int]$Width,[int]$Height,[Drawing.Color]$Color,[string]$Label,[string]$Shape);$b=[Drawing.Bitmap]::new($Width,$Height);$g=[Drawing.Graphics]::FromImage($b);try{$g.Clear($Color);if($Shape-eq'Person'){$g.FillEllipse([Drawing.Brushes]::Bisque,$Width*.38,$Height*.12,$Width*.24,$Height*.24);$g.FillRectangle([Drawing.Brushes]::SteelBlue,$Width*.32,$Height*.36,$Width*.36,$Height*.48)}elseif($Shape-eq'Room'){$g.FillRectangle([Drawing.Brushes]::BurlyWood,$Width*.1,$Height*.2,$Width*.8,$Height*.65);$g.FillRectangle([Drawing.Brushes]::DarkSlateGray,$Width*.42,$Height*.42,$Width*.2,$Height*.43)}elseif($Shape-eq'Prop'){$g.FillEllipse([Drawing.Brushes]::Gold,$Width*.28,$Height*.25,$Width*.44,$Height*.44)};$font=[Drawing.Font]::new('Arial',20);try{$g.DrawString($Label,$font,[Drawing.Brushes]::White,12,12)}finally{$font.Dispose()};$b.Save($Path,[Drawing.Imaging.ImageFormat]::Png)}finally{$g.Dispose();$b.Dispose()}}
+try{
+    Write-Host 'REAL_VISION_STEP: create-fixtures'
+    Add-Type -AssemblyName System.Drawing
+    New-Image (Join-Path $temp '人物测试.png') 768 768 ([Drawing.Color]::FromArgb(35,35,48)) 'character portrait' 'Person';New-Image (Join-Path $temp '场景测试.png') 1024 640 ([Drawing.Color]::FromArgb(25,48,38)) 'interior room' 'Room';New-Image (Join-Path $temp '道具测试.png') 768 640 ([Drawing.Color]::FromArgb(48,32,28)) 'golden ring' 'Prop';New-Image (Join-Path $temp '模糊测试.png') 640 480 ([Drawing.Color]::FromArgb(90,90,90)) '' '';New-Image (Join-Path $temp '超大场景.png') 2600 1800 ([Drawing.Color]::FromArgb(30,55,70)) 'large room' 'Room';Copy-Item (Join-Path $temp '人物测试.png') (Join-Path $temp '重复人物.png');[IO.File]::WriteAllText((Join-Path $temp '损坏图片.png'),'broken')
+    Write-Host 'REAL_VISION_STEP: start-model'
+    $helper=Join-Path $root 'wpf-workbench\Start-VisionModelHelper.ps1';$watch=[Diagnostics.Stopwatch]::StartNew();$json=& $helper -ProjectRoot $root -StatusPath $statusPath;$watch.Stop();$runtime=([string](@($json)-join"`n"))|ConvertFrom-Json;$started=@($runtime.ProcessIds);if($runtime.Processor-ne'100% GPU'){throw "视觉模型不是100% GPU：$($runtime.Processor)"}
+    Write-Host 'REAL_VISION_STEP: import-modules'
+    Import-Module (Join-Path $root 'project_lifecycle.psm1') -Force -DisableNameChecking;Import-Module (Join-Path $root 'unified_state.psm1') -Force -DisableNameChecking;Import-Module (Join-Path $root 'vision_engine.psm1') -Force -DisableNameChecking;Import-Module (Join-Path $root 'wpf-workbench\wpf_vision_adapter.psm1') -Force -DisableNameChecking
+    Write-Host 'REAL_VISION_STEP: register-assets'
+    $state=New-AIMangaProjectState -ProjectName '真实视觉性能测试' -ReferenceLibrary (Join-Path $root '素材库');$paths=@(Get-ChildItem -LiteralPath $temp -File -Filter '*.png'|ForEach-Object FullName);$registered=Register-WpfVisionAssets $state $paths $root
+    $original=@{};foreach($path in $paths){$original[$path]=(Get-FileHash $path -Algorithm SHA256).Hash}
+    $samples=[Collections.Generic.List[object]]::new();$gpuSamples=[Collections.Generic.List[object]]::new()
+    foreach($asset in @($state.assets|Where-Object{$_.vision_status-eq'未识别'-and-not$_.duplicate_of_asset_id})){
+        Write-Host ("REAL_VISION_STEP: infer " + $asset.file_name)
+        try{
+            $result=Invoke-LocalImageAnalysis $asset.file_path;Set-WpfVisionResult $state $asset.asset_id $result|Out-Null
+            $psText=[string]((&$runtime.RuntimeExe ps 2>&1)-join"`n");$gpuLine=[string]((&nvidia-smi.exe --query-gpu=utilization.gpu,memory.used --format=csv,noheader,nounits 2>$null|Select-Object -First 1));$parts=$gpuLine-split','
+            if($parts.Count-ge2){$gpuSamples.Add([PSCustomObject]@{util=[int]$parts[0].Trim();memoryMiB=[int]$parts[1].Trim()})}
+            $samples.Add([PSCustomObject]@{file=$asset.file_name;category=$result.category;confidence=$result.confidence;seconds=$result.seconds;resized=$result.imageResized;processor=$(if($psText-match'100%\s+GPU'){'100% GPU'}else{$psText})})
+        }catch{Set-WpfVisionFailure $state $asset.asset_id $_.Exception.Message|Out-Null}
+    }
+    $duplicate=@($state.assets|Where-Object duplicate_of_asset_id|Select-Object -First 1)[0];$origin=@($state.assets|Where-Object asset_id -eq $duplicate.duplicate_of_asset_id)[0];$cache=@(Get-WpfVisionCachedResult $state $origin);Set-WpfVisionResult $state $duplicate.asset_id $cache[0] -FromCache|Out-Null
+    $avg=[math]::Round((($samples|Measure-Object seconds -Average).Average),2)
+    foreach($path in $paths){if((Get-FileHash $path -Algorithm SHA256).Hash-ne$original[$path]){throw "原图哈希变化：$path"}}
+    Write-Host 'REAL_VISION_STEP: report'
+    [PSCustomObject]@{Result='WPF_REAL_VISION_OK';Gpu=$runtime.GpuName;Processor=$runtime.Processor;ModelStartSeconds=[math]::Round($watch.Elapsed.TotalSeconds,2);ImagesInSet=$paths.Count;ActualInferences=$samples.Count;FailedInferences=@($state.assets|Where-Object vision_status -eq '失败').Count;CacheReused=($duplicate.vision_status-eq'已复用缓存');DamagedIsolated=@($state.assets|Where-Object vision_error_code -eq 'DAMAGED_IMAGE').Count;AverageSeconds=$avg;MaxGpuUtil=$(($gpuSamples|Measure-Object util -Maximum).Maximum);MaxGpuMemoryMiB=$(($gpuSamples|Measure-Object memoryMiB -Maximum).Maximum);RepeatedLoad=$false;Samples=@($samples);OriginalHashesUnchanged=$true}|ConvertTo-Json -Depth 8
+}finally{foreach($id in @($started)){try{Stop-Process -Id $id -Force -ErrorAction Stop}catch{}};foreach($process in @(Get-Process -Name 'ollama','llama-server' -ErrorAction SilentlyContinue|Where-Object{$initialVisionProcesses-notcontains[int]$_.Id})){try{$cacheRoot=Join-Path $env:LOCALAPPDATA 'AIMangaPortableWorkflow\OllamaCudaCache';$portableRoot=Join-Path $root '便携运行环境\视觉模型';if($process.Path.StartsWith($cacheRoot,[StringComparison]::OrdinalIgnoreCase)-or$process.Path.StartsWith($portableRoot,[StringComparison]::OrdinalIgnoreCase)){Stop-Process -Id $process.Id -Force -ErrorAction Stop}}catch{}};Start-Sleep -Milliseconds 600;if((Test-Path $temp)-and([IO.Path]::GetFullPath($temp)).StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()),[StringComparison]::OrdinalIgnoreCase)){[IO.Directory]::Delete($temp,$true)}}

@@ -1,0 +1,348 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Name="ConceptWindow"
+        Title="AI漫剧工作台 · UI V2 CONCEPT"
+        Width="1440" Height="900" MinWidth="1120" MinHeight="700"
+        WindowStartupLocation="CenterScreen" WindowStyle="None"
+        ResizeMode="CanResizeWithGrip" ShowInTaskbar="True"
+        Background="{StaticResource PageBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Border BorderBrush="{StaticResource WeakBorderBrush}" BorderThickness="1" Background="{StaticResource PageBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Custom title/navigation bar; no system white chrome. -->
+            <Border Grid.Row="0" Background="{StaticResource NavBrush}" BorderBrush="{StaticResource WeakBorderBrush}" BorderThickness="0,0,0,1">
+                <Grid x:Name="TitleBarDrag">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="286"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="132"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
+                        <Grid Width="25" Height="24" Margin="0,0,10,0">
+                            <Path Data="M 4,12 L 10,4 L 20,4 L 23,9 L 18,9 L 16,7 L 11,7 L 7,12 L 11,17 L 16,17 L 18,15 L 23,15 L 20,20 L 10,20 Z"
+                                  Fill="{StaticResource TextBrush}"/>
+                            <Rectangle Width="5" Height="5" Fill="{StaticResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                        <TextBlock Text="AI漫剧工作台" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Border Style="{StaticResource StatusPill}" Margin="12,0,0,0" Padding="6,2" BorderBrush="#33253F">
+                            <TextBlock Text="V2 CONCEPT" Style="{StaticResource MetaText}" Foreground="{StaticResource AccentHighlightBrush}"/>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button x:Name="NavHome" Content="工作流" Style="{StaticResource NavButtonActive}"/>
+                        <Button x:Name="NavScript" Content="项目" Style="{StaticResource NavButton}"/>
+                        <Button x:Name="NavQuality" Content="质量控制" Style="{StaticResource NavButton}"/>
+                        <Button x:Name="NavAbout" Content="关于" Style="{StaticResource NavButton}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Border Style="{StaticResource StatusPill}" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="5" Height="5" Fill="{StaticResource SuccessBrush}" Margin="0,0,7,0"/>
+                                <TextBlock Text="LOCAL AI" Style="{StaticResource MetaText}" Foreground="{StaticResource SecondaryTextBrush}"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="QWEN 3.5 · READY" Style="{StaticResource MetaText}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <Button x:Name="TopOpenProject" Content="打开项目" Style="{StaticResource SecondaryButton}" Height="32" Padding="14,0"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="MinimizeButton" Content="—" Style="{StaticResource TitleBarButton}" ToolTip="最小化"/>
+                        <Button x:Name="MaximizeButton" Content="□" Style="{StaticResource TitleBarButton}" ToolTip="最大化或还原"/>
+                        <Button x:Name="CloseButton" Content="×" Style="{StaticResource TitleBarButton}" ToolTip="关闭"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" x:Name="PageHost">
+                <!-- PAGE 1: welcome and project overview. -->
+                <Grid x:Name="HomePage" Opacity="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="64"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="40,50,40,12">
+                        <TextBlock Text="LOCAL AI PRODUCTION WORKSPACE" Style="{StaticResource EyebrowText}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="从剧本，到可执行镜头" FontFamily="{StaticResource DisplayFont}" FontSize="50" FontWeight="Light"
+                                   Foreground="{StaticResource TextBrush}" HorizontalAlignment="Center" Margin="0,15,0,9"/>
+                        <TextBlock Text="在本地完成剧本拆解、资产关联、分镜生成、质量检查与生产导出。"
+                                   FontSize="13" Foreground="{StaticResource SecondaryTextBrush}" HorizontalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,23,0,0">
+                            <Button x:Name="CreateProjectButton" Content="●  新建一个项目" Style="{StaticResource PrimaryButton}" Width="166"/>
+                            <Button x:Name="OpenProjectButton" Content="打开已有项目" Style="{StaticResource SecondaryButton}" Width="138" Margin="10,0,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Grid Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Width="960" Height="390" Margin="0,0,0,4">
+                        <Canvas Width="920" Height="350">
+                            <!-- Deliberately non-linear relationship map, not a conventional progress bar. -->
+                            <Line X1="176" Y1="91" X2="368" Y2="156" Stroke="#3D2E51" StrokeThickness="1" StrokeDashArray="3,5"/>
+                            <Line X1="176" Y1="262" X2="368" Y2="195" Stroke="#3D2E51" StrokeThickness="1" StrokeDashArray="3,5"/>
+                            <Line X1="552" Y1="175" X2="733" Y2="90" Stroke="#3D2E51" StrokeThickness="1" StrokeDashArray="3,5"/>
+                            <Line X1="552" Y1="175" X2="733" Y2="178" Stroke="#3D2E51" StrokeThickness="1" StrokeDashArray="3,5"/>
+                            <Line X1="552" Y1="198" X2="733" Y2="268" Stroke="#3D2E51" StrokeThickness="1" StrokeDashArray="3,5"/>
+                            <Ellipse Canvas.Left="171" Canvas.Top="86" Width="10" Height="10" Fill="{StaticResource AccentBrush}" Opacity="0.8"/>
+                            <Ellipse Canvas.Left="171" Canvas.Top="257" Width="10" Height="10" Fill="{StaticResource AccentBrush}" Opacity="0.8"/>
+                            <Ellipse Canvas.Left="728" Canvas.Top="85" Width="10" Height="10" Fill="{StaticResource AccentBrush}" Opacity="0.8"/>
+                            <Ellipse Canvas.Left="728" Canvas.Top="173" Width="10" Height="10" Fill="{StaticResource AccentBrush}" Opacity="0.8"/>
+                            <Ellipse Canvas.Left="728" Canvas.Top="263" Width="10" Height="10" Fill="{StaticResource AccentBrush}" Opacity="0.8"/>
+
+                            <Border Canvas.Left="24" Canvas.Top="54" Width="152" Height="75" Style="{StaticResource PanelCard}" Padding="14">
+                                <StackPanel>
+                                    <TextBlock Text="01 / INPUT" Style="{StaticResource MetaText}"/>
+                                    <TextBlock Text="剧本" Style="{StaticResource SectionTitle}" Margin="0,6,0,0"/>
+                                    <TextBlock Text="12,480 字 · 已保存" FontSize="10" Foreground="{StaticResource SuccessBrush}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Canvas.Left="24" Canvas.Top="223" Width="152" Height="83" Style="{StaticResource PanelCard}" Padding="14">
+                                <StackPanel>
+                                    <TextBlock Text="02 / CONTEXT" Style="{StaticResource MetaText}"/>
+                                    <TextBlock Text="人物 · 场景 · 道具" FontSize="13" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                                    <TextBlock Text="3 人物 · 2 场景 · 2 道具" FontSize="10" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Canvas.Left="368" Canvas.Top="125" Width="184" Height="105" Background="#0E0C12" BorderBrush="{StaticResource AccentBrush}"
+                                    BorderThickness="1" CornerRadius="4" Padding="16">
+                                <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="0" Opacity="0.23" Color="#A970FF"/></Border.Effect>
+                                <StackPanel>
+                                    <TextBlock Text="03 / CORE" Style="{StaticResource MetaText}" Foreground="{StaticResource AccentHighlightBrush}"/>
+                                    <TextBlock Text="分镜生成" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Light" Margin="0,8,0,0"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+                                        <Ellipse Width="5" Height="5" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="8 个镜头可审核" FontSize="10" Foreground="{StaticResource SecondaryTextBrush}" Margin="7,0,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Canvas.Left="738" Canvas.Top="51" Width="158" Height="75" Style="{StaticResource PanelCard}" Padding="14">
+                                <StackPanel>
+                                    <TextBlock Text="04 / REVIEW" Style="{StaticResource MetaText}"/>
+                                    <TextBlock Text="质量检查" Style="{StaticResource SectionTitle}" Margin="0,6,0,0"/>
+                                    <TextBlock Text="1 阻塞 · 1 警告" FontSize="10" Foreground="{StaticResource WarningBrush}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Canvas.Left="738" Canvas.Top="142" Width="158" Height="75" Style="{StaticResource PanelCard}" Padding="14">
+                                <StackPanel>
+                                    <TextBlock Text="05 / PROMPT" Style="{StaticResource MetaText}"/>
+                                    <TextBlock Text="提示词" Style="{StaticResource SectionTitle}" Margin="0,6,0,0"/>
+                                    <TextBlock Text="6 已生成 · 2 待处理" FontSize="10" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Canvas.Left="738" Canvas.Top="233" Width="158" Height="75" Style="{StaticResource PanelCard}" Padding="14">
+                                <StackPanel>
+                                    <TextBlock Text="06 / OUTPUT" Style="{StaticResource MetaText}"/>
+                                    <TextBlock Text="生产导出" Style="{StaticResource SectionTitle}" Margin="0,6,0,0"/>
+                                    <TextBlock Text="等待质量门禁" FontSize="10" Foreground="{StaticResource ErrorBrush}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </Canvas>
+                    </Grid>
+
+                    <Border Grid.Row="2" BorderBrush="{StaticResource WeakBorderBrush}" BorderThickness="0,1,0,0" Margin="30,0">
+                        <Grid MaxWidth="920" HorizontalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"><Ellipse Width="4" Height="4" Fill="{StaticResource SuccessBrush}"/><TextBlock Text="完全本地" Style="{StaticResource MetaText}" Margin="8,0,0,0"/></StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Ellipse Width="4" Height="4" Fill="{StaticResource SuccessBrush}"/><TextBlock Text="模型离线" Style="{StaticResource MetaText}" Margin="8,0,0,0"/></StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"><Ellipse Width="4" Height="4" Fill="{StaticResource SuccessBrush}"/><TextBlock Text="项目自动保存" Style="{StaticResource MetaText}" Margin="8,0,0,0"/></StackPanel>
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"><Ellipse Width="4" Height="4" Fill="{StaticResource SuccessBrush}"/><TextBlock Text="数据不上传" Style="{StaticResource MetaText}" Margin="8,0,0,0"/></StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- PAGE 2: production-oriented script workspace. -->
+                <Grid x:Name="ScriptPage" Visibility="Collapsed" Opacity="0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <Grid Margin="54,32,54,40" MaxWidth="1320" HorizontalAlignment="Stretch">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="24"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <StackPanel>
+                                    <TextBlock Text="01 / SCRIPT FOUNDATION" Style="{StaticResource EyebrowText}"/>
+                                    <TextBlock Text="项目与剧本" Style="{StaticResource PageTitle}" Margin="0,8,0,0"/>
+                                    <TextBlock Text="建立本集叙事上下文，在分析前保留原文和项目边界。" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,8,0,0"/>
+                                </StackPanel>
+                                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource StatusPill}" BorderBrush="#352942">
+                                    <TextBlock Text="演示项目 · 雨夜便利店" Style="{StaticResource MetaText}" Foreground="{StaticResource AccentHighlightBrush}"/>
+                                </Border>
+                            </Grid>
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="13*"/><ColumnDefinition Width="20"/><ColumnDefinition Width="7*"/></Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource PanelCard}" Padding="22">
+                                    <Grid>
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="16"/><RowDefinition Height="*"/><RowDefinition Height="38"/></Grid.RowDefinitions>
+                                        <Grid Grid.Row="0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="118"/><ColumnDefinition Width="122"/></Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                                <TextBlock Text="项目名称" Style="{StaticResource MetaText}" Margin="0,0,0,7"/>
+                                                <TextBox Text="雨夜便利店" Style="{StaticResource ConceptTextBox}" Height="38"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                                                <TextBlock Text="集数" Style="{StaticResource MetaText}" Margin="0,0,0,7"/>
+                                                <ComboBox Style="{StaticResource ConceptComboBox}" SelectedIndex="0"><ComboBoxItem Content="第 01 集"/><ComboBoxItem Content="第 02 集"/></ComboBox>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="源文件" Style="{StaticResource MetaText}" Margin="0,0,0,7"/>
+                                                <Button x:Name="ImportScriptButton" Content="导入 TXT / MD" Style="{StaticResource SecondaryButton}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Grid.Row="2" Background="#08080A" BorderBrush="{StaticResource WeakBorderBrush}" BorderThickness="1" CornerRadius="3">
+                                            <TextBox x:Name="ScriptEditor" Style="{StaticResource ConceptTextBox}" BorderThickness="0" Background="Transparent"
+                                                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                                     FontSize="14" Padding="18,16"
+                                                     Text="第1集《雨夜便利店》&#x0a;&#x0a;1-1  夜  内  便利店&#x0a;&#x0a;雨敲着玻璃门，林川站在冰柜前，手里攥着一张被雨水浸湿的车票。&#x0a;&#x0a;店员：末班车已经走了。&#x0a;&#x0a;林川抬头，柜台后的旧电视突然亮起。&#x0a;&#x0a;系统音：检测到未完成的告别。&#x0a;&#x0a;屏幕上出现一行字：请在零点前作出选择。&#x0a;&#x0a;林川把车票放在柜台上，门外传来急促的脚步声。"/>
+                                        </Border>
+                                        <Grid Grid.Row="3" Margin="2,12,2,0">
+                                            <TextBlock Text="248 字  ·  UTF-8  ·  已自动保存" Style="{StaticResource MetaText}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="最近保存  22:18:04" Style="{StaticResource MetaText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Grid.Column="2">
+                                    <Border Style="{StaticResource PanelCard}" Padding="20">
+                                        <StackPanel>
+                                            <TextBlock Text="解析摘要" Style="{StaticResource SectionTitle}"/>
+                                            <TextBlock Text="STRUCTURE SNAPSHOT" Style="{StaticResource MetaText}" Margin="0,5,0,18"/>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                                <Border Grid.Row="0" Grid.Column="0" BorderBrush="{StaticResource WeakBorderBrush}" BorderThickness="0,0,1,1" Padding="2,0,14,14">
+                                                    <StackPanel><TextBlock Text="02" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Light"/><TextBlock Text="场景" Style="{StaticResource MetaText}" Margin="0,3,0,0"/></StackPanel>
+                                                </Border>
+                                                <Border Grid.Row="0" Grid.Column="1" BorderBrush="{StaticResource WeakBorderBrush}" BorderThickness="0,0,0,1" Padding="16,0,0,14">
+                                                    <StackPanel><TextBlock Text="03" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Light"/><TextBlock Text="人物" Style="{StaticResource MetaText}" Margin="0,3,0,0"/></StackPanel>
+                                                </Border>
+                                                <Border Grid.Row="1" Grid.Column="0" BorderBrush="{StaticResource WeakBorderBrush}" BorderThickness="0,0,1,0" Padding="2,14,14,0">
+                                                    <StackPanel><TextBlock Text="02" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Light"/><TextBlock Text="道具" Style="{StaticResource MetaText}" Margin="0,3,0,0"/></StackPanel>
+                                                </Border>
+                                                <Border Grid.Row="1" Grid.Column="1" Padding="16,14,0,0">
+                                                    <StackPanel><TextBlock Text="08" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Light" Foreground="{StaticResource AccentHighlightBrush}"/><TextBlock Text="预计镜头" Style="{StaticResource MetaText}" Margin="0,3,0,0"/></StackPanel>
+                                                </Border>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource PanelCard}" Padding="20" Margin="0,14,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="分析状态" Style="{StaticResource SectionTitle}"/>
+                                            <Grid Margin="0,15,0,0"><TextBlock Text="剧本结构" Foreground="{StaticResource SecondaryTextBrush}" FontSize="12"/><TextBlock x:Name="AnalysisStatus" Text="等待分析" Foreground="{StaticResource WarningBrush}" HorizontalAlignment="Right" FontSize="11"/></Grid>
+                                            <Grid Margin="0,10,0,0"><TextBlock Text="本地模型" Foreground="{StaticResource SecondaryTextBrush}" FontSize="12"/><TextBlock Text="QWEN 3.5 · 可用" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" FontSize="11"/></Grid>
+                                            <Grid Margin="0,10,0,0"><TextBlock Text="数据边界" Foreground="{StaticResource SecondaryTextBrush}" FontSize="12"/><TextBlock Text="仅本机" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" FontSize="11"/></Grid>
+                                            <Button x:Name="AnalyzeButton" Content="分析当前剧本" Style="{StaticResource PrimaryButton}" Margin="0,20,0,0"/>
+                                            <TextBlock Text="原型交互不会调用真实模型" Style="{StaticResource MetaText}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- PAGE 3: storyboard review and repair. -->
+                <Grid x:Name="QualityPage" Visibility="Collapsed" Opacity="0">
+                    <Grid Margin="44,28,44,36">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="20"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <StackPanel>
+                                <TextBlock Text="04 / REVIEW &amp; REPAIR" Style="{StaticResource EyebrowText}"/>
+                                <TextBlock Text="分镜质量控制" Style="{StaticResource PageTitle}" Margin="0,8,0,0"/>
+                                <TextBlock Text="定位模型偏差，对照剧本事实，并在进入提示词前完成质量门禁。" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                <Border Style="{StaticResource StatusPill}" Margin="0,0,8,0"><TextBlock Text="6 通过" Foreground="{StaticResource SuccessBrush}" FontSize="11"/></Border>
+                                <Border Style="{StaticResource StatusPill}" Margin="0,0,8,0"><TextBlock Text="1 警告" Foreground="{StaticResource WarningBrush}" FontSize="11"/></Border>
+                                <Border Style="{StaticResource StatusPill}" BorderBrush="#492728"><TextBlock Text="1 阻塞" Foreground="{StaticResource ErrorBrush}" FontSize="11"/></Border>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="27*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="43*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="30*"/></Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource PanelCard}" Padding="16">
+                                <Grid>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="14"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                    <Grid Grid.Row="0"><TextBlock Text="镜头列表" Style="{StaticResource SectionTitle}"/><TextBlock Text="08 SHOTS" Style="{StaticResource MetaText}" HorizontalAlignment="Right" VerticalAlignment="Center"/></Grid>
+                                    <ListBox Grid.Row="2" Style="{StaticResource ConceptListBox}" SelectedIndex="2">
+                                        <ListBoxItem Style="{StaticResource ConceptListItem}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="SH 001" FontFamily="{StaticResource MonoFont}" FontSize="11"/><TextBlock Text="便利店外景 · 4s" Foreground="{StaticResource WeakTextBrush}" FontSize="10" Margin="0,5,0,0"/></StackPanel><TextBlock Grid.Column="1" Text="通过" Foreground="{StaticResource SuccessBrush}" FontSize="10" VerticalAlignment="Center"/></Grid></ListBoxItem>
+                                        <ListBoxItem Style="{StaticResource ConceptListItem}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="SH 002" FontFamily="{StaticResource MonoFont}" FontSize="11"/><TextBlock Text="冰柜前 · 3s" Foreground="{StaticResource WeakTextBrush}" FontSize="10" Margin="0,5,0,0"/></StackPanel><TextBlock Grid.Column="1" Text="通过" Foreground="{StaticResource SuccessBrush}" FontSize="10" VerticalAlignment="Center"/></Grid></ListBoxItem>
+                                        <ListBoxItem Style="{StaticResource ConceptListItem}" IsSelected="True"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="SH 003" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource AccentHighlightBrush}"/><TextBlock Text="柜台对话 · 5s" Foreground="{StaticResource SecondaryTextBrush}" FontSize="10" Margin="0,5,0,0"/></StackPanel><TextBlock Grid.Column="1" Text="阻塞" Foreground="{StaticResource ErrorBrush}" FontSize="10" VerticalAlignment="Center"/></Grid></ListBoxItem>
+                                        <ListBoxItem Style="{StaticResource ConceptListItem}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="SH 004" FontFamily="{StaticResource MonoFont}" FontSize="11"/><TextBlock Text="旧电视特写 · 3s" Foreground="{StaticResource WeakTextBrush}" FontSize="10" Margin="0,5,0,0"/></StackPanel><TextBlock Grid.Column="1" Text="警告" Foreground="{StaticResource WarningBrush}" FontSize="10" VerticalAlignment="Center"/></Grid></ListBoxItem>
+                                        <ListBoxItem Style="{StaticResource ConceptListItem}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="SH 005" FontFamily="{StaticResource MonoFont}" FontSize="11"/><TextBlock Text="林川反应 · 4s" Foreground="{StaticResource WeakTextBrush}" FontSize="10" Margin="0,5,0,0"/></StackPanel><TextBlock Grid.Column="1" Text="通过" Foreground="{StaticResource SuccessBrush}" FontSize="10" VerticalAlignment="Center"/></Grid></ListBoxItem>
+                                    </ListBox>
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Column="2" Style="{StaticResource PanelCard}" Padding="18">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel>
+                                        <Grid><TextBlock Text="当前镜头 · SH 003" Style="{StaticResource SectionTitle}"/><Border HorizontalAlignment="Right" Style="{StaticResource StatusPill}" BorderBrush="#4B292D"><TextBlock Text="BLOCKING" Style="{StaticResource MetaText}" Foreground="{StaticResource ErrorBrush}"/></Border></Grid>
+                                        <TextBlock Text="原文依据" Style="{StaticResource MetaText}" Margin="0,20,0,8"/>
+                                        <Border Background="#08080A" BorderBrush="{StaticResource WeakBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="14">
+                                            <TextBlock Text="店员：末班车已经走了。&#x0a;林川抬头，柜台后的旧电视突然亮起。&#x0a;系统音：检测到未完成的告别。" TextWrapping="Wrap" FontSize="12" LineHeight="20" Foreground="{StaticResource SecondaryTextBrush}"/>
+                                        </Border>
+                                        <TextBlock Text="当前镜头画面" Style="{StaticResource MetaText}" Margin="0,18,0,8"/>
+                                        <Border Background="#0E0C12" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="3" Padding="14">
+                                            <TextBlock x:Name="CurrentShotText" Text="中近景。林川抬头看向旧电视；店员和系统音同时站在柜台后。镜头缓慢推近，电视冷光扫过人物面部。" TextWrapping="Wrap" FontSize="13" LineHeight="21"/>
+                                        </Border>
+                                        <Grid Margin="0,18,0,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0"><TextBlock Text="景别 / 运镜" Style="{StaticResource MetaText}"/><TextBlock Text="中近景 · 缓慢推近" Foreground="{StaticResource SecondaryTextBrush}" FontSize="12" Margin="0,7,0,0"/></StackPanel>
+                                            <StackPanel Grid.Column="1"><TextBlock Text="时长 / 场景" Style="{StaticResource MetaText}"/><TextBlock Text="5 秒 · 便利店柜台" Foreground="{StaticResource SecondaryTextBrush}" FontSize="12" Margin="0,7,0,0"/></StackPanel>
+                                        </Grid>
+                                        <Grid Margin="0,18,0,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0"><TextBlock Text="出镜人物" Style="{StaticResource MetaText}"/><TextBlock x:Name="CharacterValue" Text="林川 · 店员 · 系统音" Foreground="{StaticResource ErrorBrush}" FontSize="12" Margin="0,7,0,0"/></StackPanel>
+                                            <StackPanel Grid.Column="1"><TextBlock Text="对白 / 画外音" Style="{StaticResource MetaText}"/><TextBlock Text="店员对白 · 系统音画外音" Foreground="{StaticResource SecondaryTextBrush}" FontSize="12" Margin="0,7,0,0"/></StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+
+                            <Border Grid.Column="4" Style="{StaticResource PanelCard}" Padding="18">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel>
+                                        <Grid>
+                                            <StackPanel><TextBlock Text="质量评分" Style="{StaticResource MetaText}"/><TextBlock x:Name="QualityScore" Text="62" FontFamily="{StaticResource DisplayFont}" FontWeight="Light" FontSize="45" Foreground="{StaticResource ErrorBrush}" Margin="0,2,0,0"/></StackPanel>
+                                            <StackPanel HorizontalAlignment="Right"><TextBlock Text="问题" Style="{StaticResource MetaText}" HorizontalAlignment="Right"/><TextBlock x:Name="IssueCount" Text="01" FontFamily="{StaticResource MonoFont}" FontSize="24" Foreground="{StaticResource ErrorBrush}" HorizontalAlignment="Right" Margin="0,8,0,0"/></StackPanel>
+                                        </Grid>
+                                        <Border Height="1" Background="{StaticResource WeakBorderBrush}" Margin="0,15,0,17"/>
+                                        <TextBlock Text="系统音被错误识别为出镜人物" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                        <TextBlock Text="VOICE_ONLY_AS_CHARACTER" Style="{StaticResource MetaText}" Foreground="{StaticResource ErrorBrush}" Margin="0,7,0,0"/>
+                                        <TextBlock Text="系统音只存在于声音层，不应出现在镜头的人物列表或画面主体中。" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap" LineHeight="19" Margin="0,15,0,0"/>
+                                        <TextBlock Text="建议修复" Style="{StaticResource MetaText}" Margin="0,20,0,8"/>
+                                        <TextBlock Text="从出镜人物移除“系统音”，保留系统音画外音，并重写画面描述。" FontSize="12" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap" LineHeight="19"/>
+                                        <Grid Margin="0,20,0,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0"><TextBlock Text="BEFORE" Style="{StaticResource MetaText}" Foreground="{StaticResource ErrorBrush}"/><TextBlock Text="人物：林川 / 店员 / 系统音" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,7,8,0" TextWrapping="Wrap"/></StackPanel>
+                                            <StackPanel Grid.Column="1"><TextBlock Text="AFTER" Style="{StaticResource MetaText}" Foreground="{StaticResource SuccessBrush}"/><TextBlock Text="人物：林川 / 店员" FontSize="11" Foreground="{StaticResource SecondaryTextBrush}" Margin="8,7,0,0" TextWrapping="Wrap"/></StackPanel>
+                                        </Grid>
+                                        <Button x:Name="RepairButton" Content="修复当前镜头" Style="{StaticResource PrimaryButton}" Margin="0,22,0,0"/>
+                                        <TextBlock x:Name="RepairStatus" Text="0 / 2 次修复 · 等待处理" Style="{StaticResource MetaText}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <!-- Lightweight in-app toast avoids default white message boxes. -->
+                <Border x:Name="ToastPanel" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,22"
+                        Background="#121017" BorderBrush="#433151" BorderThickness="1" CornerRadius="4" Padding="14,10"
+                        Opacity="0" IsHitTestVisible="False">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="5" Height="5" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ToastText" Text="这是UI交互原型" Foreground="{StaticResource SecondaryTextBrush}" FontSize="11" Margin="9,0,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
