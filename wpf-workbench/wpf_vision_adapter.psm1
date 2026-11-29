@@ -98,6 +98,7 @@ function Update-WpfVisionFileRecord {
         # current bytes. Never carry AI, human confirmation or copy checksums
         # forward to different content. Keep old cache entries for other copies.
         foreach($field in @('asset_type','analysis_result','confidence','linked_entity_type','linked_entity_id','link_origin','match_status','vision_status','ai_category','suggested_name','visual_evidence','recognition_seconds','confirmation_status','vision_error_code','vision_error_message','copy_status','copy_target','copy_checksum')){Set-VisionValue $Asset $field $Record.$field}
+        Set-VisionValue $Asset 'vision_review_baseline' $null
         Set-VisionValue $Asset 'updated_at' ((Get-Date).ToString('o'))
     }
     return $changed
@@ -178,6 +179,12 @@ function Set-WpfVisionResult {
     if (-not $keepDecision) {
         $asset.asset_type = if ($category -in @('人物','场景','道具') -and $confidence -ge .75) { $category } else { '待确认' }
         $asset.suggested_name = $name
+        Set-VisionValue $asset 'vision_review_baseline' ([PSCustomObject]@{
+            category = $category
+            name = $name
+            confidence = $confidence
+            source = if ($FromCache) { '缓存' } else { '新推理' }
+        })
         $asset.match_status = if ($asset.asset_type -eq '待确认') { '待确认' } else { '待人工确认' }
         $suggestion = Find-WpfVisionEntitySuggestion $State $asset $category $name
         $asset.linked_entity_type = $suggestion.Type
@@ -299,8 +306,50 @@ function New-WpfVisionCopyPlan {
     $sources=@($State.assets|ForEach-Object{Split-Path -Parent ([string]$_.file_path)}|Where-Object{$_}|Sort-Object -Unique);$out=[IO.Path]::GetFullPath($OutputRoot).TrimEnd('\')
     foreach($source in $sources){$src=[IO.Path]::GetFullPath($source).TrimEnd('\');if($out.Equals($src,[StringComparison]::OrdinalIgnoreCase)-or$out.StartsWith($src+'\',[StringComparison]::OrdinalIgnoreCase)){throw '整理输出目录不能等于来源目录或位于来源目录内部。'}}
     $items=[Collections.Generic.List[object]]::new();$counters=@{人物=0;场景=0;道具=0;待确认=0}
-    foreach($asset in @($State.assets)){$exists=Test-Path -LiteralPath $asset.file_path -PathType Leaf;$category=$(if($asset.confirmation_status-eq'已确认'-and$asset.asset_type-in@('人物','场景','道具')){$asset.asset_type}else{'待确认'});$counters[$category]++;$safe=([string]$asset.suggested_name-replace'[<>:"/\\|?*]','_').Trim();if(-not$safe){$safe=[IO.Path]::GetFileNameWithoutExtension($asset.file_name)};$target=('{0:D3}_{1}{2}'-f$counters[$category],$safe,[IO.Path]::GetExtension($asset.file_name).ToLowerInvariant());$entity='';if($asset.linked_entity_id){$entity="$($asset.linked_entity_type):$($asset.linked_entity_id)"};$skip=$(if(-not$exists){'文件缺失'}elseif($asset.vision_status-eq'失败'){'识别失败，未复制'}else{''});$items.Add([PSCustomObject]@{sourcePath=$asset.file_path;sourceName=$asset.file_name;targetName=$target;targetRelative=Join-Path $category $target;category=$category;modelCategory=$asset.ai_category;humanCategory=$asset.asset_type;linkedEntity=$entity;confidence=$asset.confidence;seconds=$asset.recognition_seconds;assetId=$asset.asset_id;confirmation=$asset.confirmation_status;skipReason=$skip})}
-    $skipIndex=0;foreach($skipped in @($State.asset_organizer.skipped_files)){$skipIndex++;$sourcePath=[string](Get-VisionValue $skipped 'path' '');$reason=[string](Get-VisionValue $skipped 'reason' '扫描跳过');$items.Add([PSCustomObject]@{sourcePath=$sourcePath;sourceName=[IO.Path]::GetFileName($sourcePath);targetName='';targetRelative=(Join-Path '待确认' ('扫描跳过_{0:D3}.txt'-f$skipIndex));category='待确认';modelCategory='';humanCategory='';linkedEntity='';confidence=0;seconds=0;assetId='';confirmation='未处理';skipReason=('扫描跳过：'+$reason)})}
+    foreach ($asset in @($State.assets)) {
+        $confirmed = $asset.confirmation_status -eq '已确认' -and $asset.asset_type -in @('人物','场景','道具')
+        $category = if ($confirmed) { $asset.asset_type } else { '待确认' }
+        $counters[$category]++
+        $safe = ([string]$asset.suggested_name -replace '[<>:"/\\|?*]','_').Trim()
+        if (-not $safe) { $safe = [IO.Path]::GetFileNameWithoutExtension($asset.file_name) }
+        $target = '{0:D3}_{1}{2}' -f $counters[$category],$safe,[IO.Path]::GetExtension($asset.file_name).ToLowerInvariant()
+        $entity = if ($asset.linked_entity_id) { "$($asset.linked_entity_type):$($asset.linked_entity_id)" } else { '' }
+        $skip = if (-not (Test-Path -LiteralPath $asset.file_path -PathType Leaf)) { '文件缺失' }
+            elseif ($asset.vision_status -eq '失败') { '识别失败，未复制' } else { '' }
+        $baseline = Get-VisionValue $asset 'vision_review_baseline'
+        $finalName = if ($confirmed) { ([string]$asset.suggested_name).Trim() }
+        $change = if ($confirmed -and $baseline) {
+            $categoryChanged = $baseline.category -ne $asset.asset_type
+            $nameChanged = ([string]$baseline.name).Trim() -cne $finalName
+            if ($categoryChanged -and $nameChanged) { '改类及改名' }
+            elseif ($categoryChanged) { '改类' }
+            elseif ($nameChanged) { '改名' }
+            else { '未改' }
+        }
+        $items.Add([PSCustomObject]@{
+            sourcePath=$asset.file_path; sourceName=$asset.file_name; targetName=$target; targetRelative=Join-Path $category $target
+            category=$category; modelCategory=$asset.ai_category; humanCategory=$asset.asset_type; linkedEntity=$entity
+            confidence=$asset.confidence; seconds=$asset.recognition_seconds; assetId=$asset.asset_id
+            confirmation=$asset.confirmation_status; skipReason=$skip
+            reviewModelCategory=(Get-VisionValue $baseline 'category'); reviewModelName=(Get-VisionValue $baseline 'name')
+            reviewModelConfidence=(Get-VisionValue $baseline 'confidence'); reviewModelSource=(Get-VisionValue $baseline 'source')
+            reviewFinalName=$finalName; reviewChange=$change
+        })
+    }
+    $skipIndex=0
+    foreach ($skipped in @($State.asset_organizer.skipped_files)) {
+        $skipIndex++
+        $sourcePath = [string](Get-VisionValue $skipped 'path' '')
+        $reason = [string](Get-VisionValue $skipped 'reason' '扫描跳过')
+        $items.Add([PSCustomObject]@{
+            sourcePath=$sourcePath; sourceName=[IO.Path]::GetFileName($sourcePath); targetName=''
+            targetRelative=Join-Path '待确认' ('扫描跳过_{0:D3}.txt' -f $skipIndex)
+            category='待确认'; modelCategory=''; humanCategory=''; linkedEntity=''; confidence=0; seconds=0; assetId=''
+            confirmation='未处理'; skipReason="扫描跳过：$reason"
+            reviewModelCategory=$null; reviewModelName=$null; reviewModelConfidence=$null; reviewModelSource=$null
+            reviewFinalName=$null; reviewChange=$null
+        })
+    }
     [PSCustomObject]@{schemaVersion='1.1';projectName=$State.project_name;episode=$State.episode_hint;createdAt=(Get-Date).ToString('o');sourceFolders=$sources;items=@($items);roles=@();coverage=(Get-AssetImageCoverage $State);summary=(Get-WpfVisionBatchSummary $State)}
 }
 

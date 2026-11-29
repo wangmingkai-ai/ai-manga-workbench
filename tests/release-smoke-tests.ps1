@@ -19,6 +19,7 @@ $tests=@(
     'wpf-vision-integration-tests.ps1',
     'wpf-vision-pagination-tests.ps1',
     'wpf-vision-batch-confirm-tests.ps1',
+    'wpf-vision-review-evidence-tests.ps1',
     'wpf-vision-cache-freshness-tests.ps1',
     'wpf-thumbnail-tests.ps1',
     'wpf-vision-selection-tests.ps1',
