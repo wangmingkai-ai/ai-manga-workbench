@@ -98,6 +98,19 @@ function Invoke-UnifiedCopy {
     if ($Plan.PSObject.Properties['coverage'] -and $Plan.coverage) {
         $summary | Add-Member -NotePropertyName script_image_coverage -NotePropertyValue $Plan.coverage.summary
     }
+    if (@($Plan.items | Where-Object { $null -ne $_.PSObject.Properties['reviewChange'] }).Count) {
+        $compared = @($Plan.items | Where-Object reviewChange)
+        $changed = @($compared | Where-Object reviewChange -ne '未改')
+        $summary | Add-Member -NotePropertyName vision_review -NotePropertyValue ([PSCustomObject]@{
+            compared = $compared.Count
+            changed = $changed.Count
+            changed_at_model_confidence_100 = @($changed | Where-Object reviewModelConfidence -eq 1).Count
+            confirmed_without_baseline = @($Plan.items | Where-Object {
+                $_.confirmation -eq '已确认' -and -not $_.reviewChange
+            }).Count
+            pending = @($Plan.items | Where-Object confirmation -eq '未确认').Count
+        })
+    }
     [IO.File]::WriteAllText((Join-Path $reportDir '整理报告摘要.json'),($summary|ConvertTo-Json -Depth 5),(New-Object Text.UTF8Encoding($false)))
     [PSCustomObject]@{resultRoot=$resultRoot;copiedCount=$summary.success;failedCount=$summary.failed;unprocessedCount=$summary.unprocessed;cancelled=$cancelled;reportDir=$reportDir;records=@($records);summary=$summary}
 }
